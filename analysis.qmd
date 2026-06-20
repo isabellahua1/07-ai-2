@@ -15,30 +15,46 @@ This analysis visualizes the annual frequency of named storms in the Atlantic ba
 
 ```{r}
 #| label: plot-named-storms
-#| fig-cap: "Annual number of named storms in the Atlantic basin."
+#| fig-cap: "Annual frequency of named storms by intensity status."
 #| warning: false
 #| message: false
 
-# Filter out unnamed storms (which have numbers/codes like AL031987 in their names)
-named_storms <- storms |>
+# Filter to named storms and the requested storm types
+storm_counts <- storms |>
   filter(!str_detect(name, "[0-9]")) |>
-  group_by(year) |>
-  summarise(n_storms = n_distinct(name), .groups = "drop")
+  filter(status %in% c("tropical depression", "tropical storm", "hurricane")) |>
+  mutate(status = factor(status, levels = c("tropical depression", "tropical storm", "hurricane"))) |>
+  group_by(year, status) |>
+  summarise(count = n_distinct(name), .groups = "drop") |>
+  complete(year, status, fill = list(count = 0))
 
-# Plot named storms per year
-ggplot(named_storms, aes(x = year, y = n_storms)) +
-  geom_col(fill = "#2c3e50", color = "white", alpha = 0.9) +
-  geom_smooth(method = "loess", formula = y ~ x, color = "#e74c3c", se = FALSE, linetype = "dashed", size = 1) +
+# Plot stacked area chart of storms per year by status
+ggplot(storm_counts, aes(x = year, y = count, fill = status)) +
+  geom_area(alpha = 0.85, color = "white", linewidth = 0.2) +
+  scale_fill_manual(
+    values = c(
+      "tropical depression" = "#a6d8f0",
+      "tropical storm" = "#f39c12",
+      "hurricane" = "#a50026"
+    ),
+    labels = c(
+      "tropical depression" = "Tropical Depression",
+      "tropical storm" = "Tropical Storm",
+      "hurricane" = "Hurricane"
+    )
+  ) +
   labs(
-    title = "Named Storms Per Year (1975-2024)",
-    subtitle = "Excludes unnamed tropical depressions and numbered systems",
+    title = "Storm Frequency by Type (1975-2024)",
+    subtitle = "Annual count of named tropical depressions, tropical storms, and hurricanes",
     x = "Year",
-    y = "Number of Named Storms"
+    y = "Number of Storms",
+    fill = "Storm Type"
   ) +
   theme_minimal(base_size = 12) +
   theme(
     plot.title = element_text(face = "bold", size = 14, color = "#2c3e50"),
     plot.subtitle = element_text(color = "#7f8c8d", margin = margin(b = 10)),
+    legend.position = "bottom",
     panel.grid.minor = element_blank(),
     panel.grid.major.x = element_blank()
   )
