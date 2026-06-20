@@ -1,0 +1,10 @@
+# Quarto cache and build directories
+.quarto/
+_site/
+_freeze/
+
+# R project files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
